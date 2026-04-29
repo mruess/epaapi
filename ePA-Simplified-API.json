@@ -1,0 +1,1056 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "ePA API",
+        "description": "This API is an ePA programmer-friendly API without need of handling TI communication overhead.",
+        "version": "v1"
+    },
+    "servers": [
+        {
+            "url": "/api",
+            "description": "Default Server URL"
+        }
+    ],
+    "tags": [
+        {
+            "name": "Patients",
+            "description": "\n        Patient-oriented custom API which exposes programmer friendly interface \n        that hides Gematik communication & model overhead.\n        "
+        }
+    ],
+    "paths": {
+        "/patients/{kvnr}/documents": {
+            "get": {
+                "tags": [
+                    "Patients"
+                ],
+                "summary": "Get documents for given KVNR",
+                "operationId": "getDocuments",
+                "parameters": [
+                    {
+                        "name": "kvnr",
+                        "in": "path",
+                        "description": "Patient health insurance number",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Return list of DocumentMeta",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/DocumentMeta"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid or missing request parameters or SMC-B card not inserted"
+                    },
+                    "422": {
+                        "description": "Could not process PHR response returned by Connector"
+                    },
+                    "500": {
+                        "description": "Error while searching for patients documents or could not build valid PHR request"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Patients"
+                ],
+                "summary": "Upload documents",
+                "operationId": "uploadDocuments",
+                "parameters": [
+                    {
+                        "name": "kvnr",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "request": {
+                                        "$ref": "#/components/schemas/UploadDocumentsRequestApi"
+                                    },
+                                    "files": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary"
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "files",
+                                    "request"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Files uploaded successfully"
+                    },
+                    "400": {
+                        "description": "Invalid or missing request parameters or SMC-B card not inserted or not supported download mode passed"
+                    },
+                    "500": {
+                        "description": "Error while retrieving patient document, connector responded with error or I/O error occurred"
+                    }
+                }
+            }
+        },
+        "/patients/{kvnr}/authorizations": {
+            "get": {
+                "tags": [
+                    "Patients"
+                ],
+                "summary": "Get authorization state for patient KVNR",
+                "operationId": "getAuthorizationStateForPatientKvnr",
+                "parameters": [
+                    {
+                        "name": "kvnr",
+                        "in": "path",
+                        "description": "Patient health insurance number",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Ok",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GetPatientAuthorizationStateResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "\n                        Invalid or missing request parameters or SMC-B card not inserted or \n                        SMC-B card not in verified state or patient eGK card not inserted\n                    "
+                    },
+                    "500": {
+                        "description": "Error while getting patient files authorization state"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Patients"
+                ],
+                "summary": "Request authorization state for patient KVNR",
+                "operationId": "requestAuthorizationForPatientKvnr",
+                "parameters": [
+                    {
+                        "name": "kvnr",
+                        "in": "path",
+                        "description": "Patient health insurance number",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "description": "Patient files authorization request",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreatePatientAuthorizationApiRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Ok"
+                    },
+                    "400": {
+                        "description": "Invalid or missing request parameters"
+                    },
+                    "429": {
+                        "description": "Request already in progress"
+                    },
+                    "500": {
+                        "description": "Error while requesting patient files authorization"
+                    }
+                }
+            }
+        },
+        "/patients/{kvnr}/medications": {
+            "get": {
+                "tags": [
+                    "Patients"
+                ],
+                "summary": "Get e-medication list",
+                "operationId": "getEMedicationListDocument",
+                "parameters": [
+                    {
+                        "name": "kvnr",
+                        "in": "path",
+                        "description": "Patient health insurance number",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "format",
+                        "in": "query",
+                        "description": "Document format",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "PDF",
+                            "enum": [
+                                "PDF",
+                                "HTML"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Return Document",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Document"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid params or smcb card not inserted"
+                    },
+                    "404": {
+                        "description": "Epa services connection not found"
+                    },
+                    "500": {
+                        "description": "Error while getting e-medication list document"
+                    }
+                }
+            }
+        },
+        "/patients/{kvnr}/medications/list": {
+            "get": {
+                "tags": [
+                    "Patients"
+                ],
+                "summary": "Get e-medication list parsed (from FHIR Bundle)",
+                "operationId": "getEMedicationList",
+                "parameters": [
+                    {
+                        "name": "kvnr",
+                        "in": "path",
+                        "description": "Patient health insurance number",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Return Document",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/MedicationListEntry"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid params or smcb card not inserted"
+                    },
+                    "404": {
+                        "description": "Epa services connection not found"
+                    },
+                    "500": {
+                        "description": "Error while getting e-medication list document"
+                    }
+                }
+            }
+        },
+        "/patients/{kvnr}/medications/download": {
+            "get": {
+                "tags": [
+                    "Patients"
+                ],
+                "summary": "Download e-medication list document for and KVNR",
+                "operationId": "downloadEMedicationListDocument",
+                "parameters": [
+                    {
+                        "name": "kvnr",
+                        "in": "path",
+                        "description": "Patient health insurance number",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "format",
+                        "in": "query",
+                        "description": "Document format",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "PDF",
+                            "enum": [
+                                "PDF",
+                                "HTML"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "filename",
+                        "in": "query",
+                        "description": "Custom filename",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "mode",
+                        "in": "query",
+                        "description": "Download mode",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "ATTACHMENT",
+                            "enum": [
+                                "ATTACHMENT",
+                                "INLINE"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "File downloaded successfully"
+                    },
+                    "400": {
+                        "description": "Invalid or missing request parameters or SMC-B card not inserted or not supported download mode passed"
+                    },
+                    "404": {
+                        "description": "Epa services connection not found"
+                    },
+                    "405": {
+                        "description": "Download option not available for MIO documents"
+                    },
+                    "500": {
+                        "description": "Error while retrieving patient document, connector responded with error or I/O error occurred"
+                    }
+                }
+            }
+        },
+        "/patients/{kvnr}/documents/{id}": {
+            "get": {
+                "tags": [
+                    "Patients"
+                ],
+                "summary": "Get document for given id and KVNR",
+                "operationId": "getDocumentById",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Document id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "kvnr",
+                        "in": "path",
+                        "description": "Patient health insurance number",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Return Document",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Document"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid or missing request parameters or SMC-B card not inserted"
+                    },
+                    "404": {
+                        "description": "Document not found"
+                    },
+                    "500": {
+                        "description": "Error while retrieving patient document, connector responded with error"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Patients"
+                ],
+                "summary": "Delete document for given id and KVNR",
+                "operationId": "deleteDocumentById",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Document id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "kvnr",
+                        "in": "path",
+                        "description": "Patient health insurance number",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Ok"
+                    },
+                    "400": {
+                        "description": "Invalid or missing request parameters or SMC-B card not inserted"
+                    },
+                    "404": {
+                        "description": "Document not found"
+                    },
+                    "500": {
+                        "description": "Error while deleting patient document, connector responded with error"
+                    }
+                }
+            }
+        },
+        "/patients/{kvnr}/documents/{id}/download": {
+            "get": {
+                "tags": [
+                    "Patients"
+                ],
+                "summary": "Download document for given id and KVNR",
+                "operationId": "downloadDocumentById",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Document id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "kvnr",
+                        "in": "path",
+                        "description": "Patient health insurance number",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "filename",
+                        "in": "query",
+                        "description": "Custom filename",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "mode",
+                        "in": "query",
+                        "description": "Download mode",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "ATTACHMENT",
+                            "enum": [
+                                "ATTACHMENT",
+                                "INLINE"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "File downloaded successfully"
+                    },
+                    "400": {
+                        "description": "Invalid or missing request parameters or SMC-B card not inserted or not supported download mode passed"
+                    },
+                    "404": {
+                        "description": "Document not found"
+                    },
+                    "500": {
+                        "description": "Error while retrieving patient document, connector responded with error or I/O error occurred"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "DocumentUploadMetadata": {
+                "type": "object",
+                "description": "Document upload metadata",
+                "properties": {
+                    "filename": {
+                        "type": "string",
+                        "description": "Filename used to match corresponding file from the list of multipart files",
+                        "minLength": 1
+                    },
+                    "originalFilename": {
+                        "type": "string",
+                        "description": "Original name of the uploaded file",
+                        "minLength": 1
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Document title",
+                        "minLength": 1
+                    },
+                    "typeCode": {
+                        "type": "string",
+                        "description": "Document type code",
+                        "enum": [
+                            "ABRE",
+                            "ADCH",
+                            "ANTR",
+                            "ANAE",
+                            "BERI",
+                            "BESC",
+                            "BEFU",
+                            "BSTR",
+                            "AUFN",
+                            "EINW",
+                            "FUNK",
+                            "BILD",
+                            "FALL",
+                            "FOTO",
+                            "FPRO",
+                            "IMMU",
+                            "INTS",
+                            "KOMP",
+                            "MEDI",
+                            "MKRO",
+                            "OPDK",
+                            "ONKO",
+                            "PATH",
+                            "PATD",
+                            "PATI",
+                            "PFLG",
+                            "QUAL",
+                            "RETT",
+                            "SCHR",
+                            "GEBU",
+                            "SOZI",
+                            "STUD",
+                            "TRFU",
+                            "TRPL",
+                            "VERO",
+                            "VERT",
+                            "VIRO",
+                            "WUND",
+                            "_570168"
+                        ]
+                    },
+                    "creationTime": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Document creation time"
+                    },
+                    "mimeType": {
+                        "type": "string",
+                        "description": "Document mime type"
+                    },
+                    "practiceSpecialityCode": {
+                        "type": "string",
+                        "description": "Practice speciality code"
+                    },
+                    "classCode": {
+                        "type": "string",
+                        "description": "Document class code"
+                    },
+                    "formatCode": {
+                        "type": "string",
+                        "description": "Document format code"
+                    },
+                    "languageCode": {
+                        "type": "string",
+                        "description": "Document language code"
+                    },
+                    "documentTypeCode": {
+                        "type": "string",
+                        "enum": [
+                            "ABRE",
+                            "ADCH",
+                            "ANTR",
+                            "ANAE",
+                            "BERI",
+                            "BESC",
+                            "BEFU",
+                            "BSTR",
+                            "AUFN",
+                            "EINW",
+                            "FUNK",
+                            "BILD",
+                            "FALL",
+                            "FOTO",
+                            "FPRO",
+                            "IMMU",
+                            "INTS",
+                            "KOMP",
+                            "MEDI",
+                            "MKRO",
+                            "OPDK",
+                            "ONKO",
+                            "PATH",
+                            "PATD",
+                            "PATI",
+                            "PFLG",
+                            "QUAL",
+                            "RETT",
+                            "SCHR",
+                            "GEBU",
+                            "SOZI",
+                            "STUD",
+                            "TRFU",
+                            "TRPL",
+                            "VERO",
+                            "VERT",
+                            "VIRO",
+                            "WUND",
+                            "_570168"
+                        ],
+                        "writeOnly": true
+                    }
+                },
+                "required": [
+                    "filename",
+                    "originalFilename",
+                    "title",
+                    "typeCode"
+                ]
+            },
+            "UploadDocumentsRequestApi": {
+                "type": "object",
+                "properties": {
+                    "documents": {
+                        "type": "array",
+                        "description": "List of document upload metadata",
+                        "items": {
+                            "$ref": "#/components/schemas/DocumentUploadMetadata"
+                        },
+                        "minItems": 1
+                    },
+                    "authorFirstName": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "authorLastName": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "required": [
+                    "authorFirstName",
+                    "authorLastName",
+                    "documents"
+                ]
+            },
+            "CreatePatientAuthorizationApiRequest": {
+                "type": "object",
+                "properties": {
+                    "auditEvidence": {
+                        "type": "string",
+                        "description": "Patient audit evidence (check digit from VSDM/eGK) encoded in base64"
+                    },
+                    "hcv": {
+                        "type": "string",
+                        "description": "Hash check value (hcv from VSDM/eGK) encoded in base64"
+                    }
+                },
+                "required": [
+                    "auditEvidence",
+                    "hcv"
+                ]
+            },
+            "Document": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Document id"
+                    },
+                    "content": {
+                        "type": "string",
+                        "description": "Document content"
+                    },
+                    "contentType": {
+                        "type": "string",
+                        "description": "Document content type",
+                        "enum": [
+                            "PDF",
+                            "IMAGE_JPEG",
+                            "IMAGE_PNG",
+                            "IMAGE_TIFF",
+                            "TEXT_PLAIN",
+                            "TEXT_RICH",
+                            "MIO",
+                            "UNSUPPORTED",
+                            "TEXT_HTML"
+                        ]
+                    },
+                    "mimeType": {
+                        "type": "string",
+                        "description": "Document mime type"
+                    }
+                },
+                "required": [
+                    "content",
+                    "contentType",
+                    "id",
+                    "mimeType"
+                ]
+            },
+            "MedicationIngredient": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "strengthValue": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "strengthUnit": {
+                        "type": "string"
+                    },
+                    "denominatorValue": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "denominatorUnit": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "name"
+                ]
+            },
+            "MedicationListCompoundItem": {
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/MedicationListItem"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "totalQuantity": {
+                                "type": "string"
+                            },
+                            "totalUnit": {
+                                "type": "string"
+                            },
+                            "formText": {
+                                "type": "string"
+                            },
+                            "ingredients": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/MedicationIngredient"
+                                }
+                            }
+                        }
+                    }
+                ],
+                "required": [
+                    "ingredients"
+                ]
+            },
+            "MedicationListEntry": {
+                "type": "object",
+                "properties": {
+                    "prescriptionId": {
+                        "type": "string"
+                    },
+                    "prescribedOn": {
+                        "type": "string"
+                    },
+                    "prescriber": {
+                        "$ref": "#/components/schemas/Prescriber"
+                    },
+                    "dosageInstruction": {
+                        "type": "string"
+                    },
+                    "item": {
+                        "$ref": "#/components/schemas/MedicationListItem"
+                    }
+                },
+                "required": [
+                    "item",
+                    "prescribedOn",
+                    "prescriber",
+                    "prescriptionId"
+                ]
+            },
+            "MedicationListFreeTextItem": {
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/MedicationListItem"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "text": {
+                                "type": "string"
+                            },
+                            "ingredients": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/MedicationIngredient"
+                                }
+                            }
+                        }
+                    }
+                ],
+                "required": [
+                    "ingredients",
+                    "text"
+                ]
+            },
+            "MedicationListItem": {
+                "description": "Medication item — one of PZN, FREE_TEXT or COMPOUND",
+                "discriminator": {
+                    "propertyName": "type",
+                    "mapping": {
+                        "PZN": "#/components/schemas/MedicationListPznItem",
+                        "FREE_TEXT": "#/components/schemas/MedicationListFreeTextItem",
+                        "COMPOUND": "#/components/schemas/MedicationListCompoundItem"
+                    }
+                },
+                "oneOf": [
+                    {
+                        "$ref": "#/components/schemas/MedicationListPznItem"
+                    },
+                    {
+                        "$ref": "#/components/schemas/MedicationListFreeTextItem"
+                    },
+                    {
+                        "$ref": "#/components/schemas/MedicationListCompoundItem"
+                    }
+                ],
+                "properties": {
+                    "type": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "type"
+                ]
+            },
+            "MedicationListPznItem": {
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/MedicationListItem"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "pzn": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "formCode": {
+                                "type": "string"
+                            },
+                            "normSize": {
+                                "type": "string"
+                            },
+                            "packagingSize": {
+                                "type": "string"
+                            },
+                            "packagingUnit": {
+                                "type": "string"
+                            },
+                            "ingredients": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/MedicationIngredient"
+                                }
+                            }
+                        }
+                    }
+                ],
+                "required": [
+                    "ingredients",
+                    "pzn"
+                ]
+            },
+            "Prescriber": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "lanr": {
+                        "type": "string"
+                    },
+                    "organizationName": {
+                        "type": "string"
+                    },
+                    "organizationBsnr": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "name"
+                ]
+            },
+            "DocumentMeta": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Document id"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Document name"
+                    },
+                    "creationTime": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Document creation time"
+                    },
+                    "category": {
+                        "type": "string",
+                        "description": "Document category",
+                        "enum": [
+                            "REPORTS",
+                            "EMP",
+                            "NFD",
+                            "EAB",
+                            "DENTAL_RECORD",
+                            "CHILDS_RECORD",
+                            "VACCINATION",
+                            "PATIENT_DOC",
+                            "RECEIPT",
+                            "CARE",
+                            "EAU",
+                            "OTHER",
+                            "REHABILITATION",
+                            "TRANSCRIPTS"
+                        ]
+                    },
+                    "author": {
+                        "$ref": "#/components/schemas/DocumentMetaAuthor",
+                        "description": "Document author"
+                    },
+                    "mimeType": {
+                        "type": "string",
+                        "description": "Document mime type"
+                    }
+                },
+                "required": [
+                    "author",
+                    "creationTime",
+                    "id",
+                    "mimeType",
+                    "name"
+                ]
+            },
+            "DocumentMetaAuthor": {
+                "type": "object",
+                "properties": {
+                    "lanr": {
+                        "type": "string",
+                        "description": "Document author LANR"
+                    },
+                    "firstName": {
+                        "type": "string",
+                        "description": "Document author first name"
+                    },
+                    "lastName": {
+                        "type": "string",
+                        "description": "Document author last name"
+                    },
+                    "middleName": {
+                        "type": "string",
+                        "description": "Document author middle name"
+                    }
+                },
+                "required": [
+                    "firstName",
+                    "lanr",
+                    "lastName",
+                    "middleName"
+                ]
+            },
+            "GetPatientAuthorizationStateResponse": {
+                "type": "object",
+                "discriminator": {
+                    "propertyName": "authorizationState"
+                },
+                "properties": {
+                    "authorizationState": {
+                        "type": "string",
+                        "description": "Authorization state",
+                        "enum": [
+                            "SMCB_CARD_NEEDED",
+                            "SMCB_PIN_NEEDED",
+                            "PATIENT_FILING_SYSTEM_NOT_FOUND",
+                            "AUTHORIZED",
+                            "EGK_CARD_NEEDED",
+                            "EGK_CONSENT_NEEDED"
+                        ]
+                    }
+                },
+                "required": [
+                    "authorizationState"
+                ]
+            }
+        }
+    }
+}
